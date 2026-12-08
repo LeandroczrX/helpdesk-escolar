@@ -1,0 +1,59 @@
+services:
+
+  web:
+    build: .
+    container_name: helpdesk_web
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: helpdesk
+      DB_USER: helpdesk
+      DB_PASSWORD: senha123
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - rede_helpdesk
+
+  db:
+    image: mysql:8.0
+    container_name: helpdesk_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: helpdesk
+      MYSQL_USER: helpdesk
+      MYSQL_PASSWORD: senha123
+    volumes:
+      - dados_mysql:/var/lib/mysql
+      - ./banco/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - rede_helpdesk
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: helpdesk_phpmyadmin
+    restart: always
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+      MYSQL_ROOT_PASSWORD: root123
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - rede_helpdesk
+
+volumes:
+  dados_mysql:
+
+networks:
+  rede_helpdesk:
+    driver: bridge
